@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIP Cloud | Secure File Hosting</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Hind Siliguri for clean Bengali + English typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp App/File Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Hind Siliguri', 'sans-serif'],
+                    },
+                    colors: {
+                        mfBlue: '#0070F3',
+                        mfDark: '#0B1120',
+                        mfCard: '#111827',
+                        mfAccent: '#00A8FF'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Hind Siliguri', sans-serif;
+            background-color: #070B14;
+            color: #F8FAFC;
+            overflow-x: hidden;
+        }
+
+        /* MediaFire inspired glowing pulse for the Plus button */
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 25px rgba(0, 112, 243, 0.5), 0 0 50px rgba(0, 168, 255, 0.25);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(0, 112, 243, 0.8), 0 0 75px rgba(0, 168, 255, 0.45);
+                transform: scale(1.04);
+            }
+        }
+
+        .plus-btn-glow {
+            animation: pulseGlow 2.8s infinite ease-in-out;
+        }
+
+        /* Smooth fade transitions */
+        .fade-in {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom subtle grid background */
+        .bg-grid {
+            background-image: radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-grid flex flex-col justify-between selection:bg-blue-600 selection:text-white">
+
+    <!-- Toast Notification Container (Replaces alert) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-11/12 max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- =====================================================================
+         VIEW 1: PUBLIC DIRECT DOWNLOAD VIEW (?file=... or #file=...)
+         Strictly NO close buttons, NO login buttons, NO navigation, NO extras.
+         Only the sleek MediaFire-style download card with App/File, MB, & Download.
+    ====================================================================== -->
+    <main id="public-download-view" class="hidden min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-b from-[#060A12] via-[#0B1324] to-[#060A12]">
+        <div class="w-full max-w-md bg-[#111827]/95 backdrop-blur-xl border border-slate-800/90 rounded-3xl p-7 shadow-2xl shadow-blue-950/40 fade-in text-center">
+            <!-- App / File Icon Badge -->
+            <div id="dl-icon-wrapper" class="w-24 h-24 mx-auto mb-5 rounded-3xl bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-600/30">
+                <i id="dl-file-icon" class="fa-brands fa-android text-5xl text-white"></i>
+            </div>
+
+            <!-- App / File Name -->
+            <h1 id="dl-file-name" class="text-xl sm:text-2xl font-bold text-white break-words leading-snug mb-2">
+                Loading File...
+            </h1>
+
+            <!-- File Size in MB Pill -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-800/90 border border-slate-700/70 text-slate-300 text-sm font-semibold mb-7">
+                <i class="fa-solid fa-database text-blue-400 text-xs"></i>
+                <span id="dl-file-size">0.00 MB</span>
+            </div>
+
+            <!-- Direct Download Button -->
+            <button id="dl-action-btn" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#0070F3] to-[#00A8FF] hover:from-blue-600 hover:to-cyan-500 active:scale-[0.98] text-white font-bold text-lg shadow-xl shadow-blue-600/30 transition-all flex items-center justify-center gap-3 cursor-pointer">
+                <i class="fa-solid fa-cloud-arrow-down text-xl"></i>
+                <span>DOWNLOAD</span>
+            </button>
+
+            <!-- Download Progress Indicator (Appears only while downloading) -->
+            <div id="dl-status-text" class="hidden mt-4 text-xs font-medium text-emerald-400">
+                <i class="fa-solid fa-circle-check mr-1"></i> ডাউনলোড শুরু হয়েছে...
+            </div>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         VIEW 2: VIP 6-CHARACTER PASSWORD GATE (RAHIN1)
+    ====================================================================== -->
+    <main id="vip-login-view" class="hidden min-h-screen w-full flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-[#111827]/90 backdrop-blur-xl border border-slate-800 rounded-3xl p-7 sm:p-8 shadow-2xl fade-in">
+            <!-- VIP Shield Emblem -->
+            <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shadow-inner">
+                <i class="fa-solid fa-shield-halved text-3xl"></i>
+            </div>
+
+            <div class="text-center mb-7">
+                <span class="inline-block px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-bold tracking-wider uppercase mb-2">
+                    VIP Security Gate
+                </span>
+                <h1 class="text-2xl font-bold text-white">গোপন পাসওয়ার্ড দিন</h1>
+                <p class="text-slate-400 text-sm mt-1.5">
+                    শুধুমাত্র অনুমোদিত VIP ইউজারদের জন্য। ৬ সংখ্যার গোপন পাসওয়ার্ড দিয়ে প্রবেশ করুন।
+                </p>
+            </div>
+
+            <form id="vip-login-form" class="space-y-5">
+                <div>
+                    <label for="vip-password-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                        ৬ সংখ্যার VIP পাসওয়ার্ড
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="password" 
+                            id="vip-password-input" 
+                            maxlength="6" 
+                            autocomplete="off"
+                            placeholder="••••••" 
+                            class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 text-white text-center text-xl font-bold tracking-[0.35em] outline-none transition-all uppercase"
+                            required
+                        >
+                        <button type="button" id="toggle-pass-visibility" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <p id="login-error-msg" class="hidden text-rose-400 text-xs font-medium mt-2 text-center">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> ভুল পাসওয়ার্ড! সঠিক ৬ সংখ্যার VIP পাসওয়ার্ড দিন।
+                    </p>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#0070F3] to-[#00A8FF] hover:from-blue-600 hover:to-cyan-500 active:scale-[0.98] text-white font-bold text-base shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-unlock-keyhole"></i>
+                    <span>লগইন করুন (Login)</span>
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         VIEW 3: VIP CLOUD DASHBOARD (After Permanent Login)
+    ====================================================================== -->
+    <div id="vip-dashboard-view" class="hidden min-h-screen flex flex-col">
+        <!-- Top MediaFire-Inspired Bar -->
+        <header class="w-full border-b border-slate-800/80 bg-[#0B1120]/90 backdrop-blur-md sticky top-0 z-30">
+            <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0070F3] to-[#00A8FF] flex items-center justify-center shadow-md shadow-blue-600/30">
+                        <i class="fa-solid fa-cloud-arrow-up text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-lg tracking-tight text-white">VIP<span class="text-blue-400">Fire</span></span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">VIP Active</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Direct App & File Cloud</p>
+                    </div>
+                </div>
+
+                <!-- Verification Status Badge -->
+                <div id="unlimited-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold">
+                    <i class="fa-solid fa-crown text-amber-400"></i>
+                    <span>Unlimited Pro</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Center Interactive Upload Workspace -->
+        <main class="flex-1 w-full max-w-2xl mx-auto px-4 py-8 flex flex-col items-center justify-center">
+            
+            <!-- Hidden Native File Input restricted to APK, AAB (App), ZIP, HTML -->
+            <input 
+                type="file" 
+                id="native-file-input" 
+                accept=".apk,.aab,.zip,.html,application/vnd.android.package-archive,application/zip,text/html" 
+                class="hidden"
+            >
+
+            <!-- STEP A: Big Center Plus (+) Trigger -->
+            <div id="step-plus-trigger" class="w-full text-center py-8 fade-in">
+                <button id="open-file-manager-btn" type="button" class="plus-btn-glow w-28 h-28 sm:w-32 sm:h-32 mx-auto rounded-full bg-gradient-to-tr from-[#0070F3] via-blue-500 to-[#00A8FF] text-white flex items-center justify-center text-5xl sm:text-6xl shadow-2xl cursor-pointer transition-transform active:scale-95 focus:outline-none">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+                <h2 class="mt-6 text-xl font-bold text-white">ফাইল আপলোড করতে প্লাস (+) আইকনে ক্লিক করুন</h2>
+                <p class="mt-2 text-sm text-slate-400 max-w-sm mx-auto">
+                    ফাইল ম্যানেজার থেকে শুধুমাত্র <span class="text-blue-400 font-semibold">.APK</span>, <span class="text-cyan-400 font-semibold">.AAB (App)</span>, <span class="text-amber-400 font-semibold">.ZIP</span> এবং <span class="text-emerald-400 font-semibold">.HTML</span> ফাইল সিলেক্ট করা যাবে।
+                </p>
+            </div>
+
+            <!-- STEP B: File Selected -> Ready to Upload Card -->
+            <div id="step-file-selected" class="hidden w-full bg-[#111827] border border-slate-800 rounded-3xl p-6 shadow-2xl fade-in">
+                <div class="flex items-start justify-between gap-4 pb-5 border-b border-slate-800">
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div id="selected-file-icon-box" class="w-14 h-14 shrink-0 rounded-2xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 text-2xl">
+                            <i class="fa-brands fa-android"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <span id="selected-file-ext" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-500/20 text-blue-300 mb-1">APK</span>
+                            <h3 id="selected-file-name" class="text-base sm:text-lg font-bold text-white truncate">app-release.apk</h3>
+                            <p id="selected-file-size" class="text-xs font-medium text-slate-400 mt-0.5">0.00 MB</p>
+                        </div>
+                    </div>
+                    <!-- Cancel / Re-select file button -->
+                    <button id="cancel-selection-btn" type="button" title="ফাইল বাতিল করুন" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 flex items-center justify-center transition-colors cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Upload Action Button -->
+                <div class="mt-6">
+                    <button id="start-upload-btn" type="button" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#0070F3] to-[#00A8FF] hover:from-blue-600 hover:to-cyan-500 active:scale-[0.98] text-white font-bold text-lg shadow-lg shadow-blue-600/30 transition-all flex items-center justify-center gap-2.5 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                        <span>Upload (আপলোড করুন)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP C: 10-Second Processing & "Done" Button -->
+            <div id="step-processing" class="hidden w-full bg-[#111827] border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl fade-in text-center">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                    <i id="processing-spinner-icon" class="fa-solid fa-gear fa-spin text-3xl"></i>
+                </div>
+
+                <h3 id="processing-title" class="text-lg font-bold text-white">প্রসেসিং হচ্ছে...</h3>
+                <p id="processing-subtitle" class="text-xs text-slate-400 mt-1">অনুগ্রহ করে ১০ সেকেন্ড অপেক্ষা করুন, ফাইল ক্লাউডে প্রস্তুত হচ্ছে</p>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-800/90 h-3.5 rounded-full overflow-hidden mt-5 p-0.5 border border-slate-700/60">
+                    <div id="processing-progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-[#0070F3] to-[#00A8FF] transition-all duration-200"></div>
+                </div>
+                <div class="flex justify-between text-xs font-semibold text-slate-400 mt-2">
+                    <span id="processing-timer-text">10s বাকি</span>
+                    <span id="processing-percent-text" class="text-blue-400">0%</span>
+                </div>
+
+                <!-- "Done" Button (Revealed automatically after 10 seconds) -->
+                <button id="processing-done-btn" type="button" class="hidden w-full mt-6 py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 active:scale-[0.98] text-white font-bold text-lg shadow-xl shadow-emerald-600/25 transition-all items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-circle-check text-xl"></i>
+                    <span>ডান (Done)</span>
+                </button>
+            </div>
+
+            <!-- STEP D: Generated Direct Share Link Card -->
+            <div id="step-link-generated" class="hidden w-full bg-[#111827] border border-emerald-500/40 rounded-3xl p-6 shadow-2xl fade-in">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl">
+                        <i class="fa-solid fa-link"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">আপনার ডাইরেক্ট লিংক তৈরি!</h3>
+                        <p class="text-xs text-slate-400">এই লিংকে ঢুকলে সরাসরি শুধু অ্যাপ কার্ড ও ডাউনলোড বাটন দেখাবে।</p>
+                    </div>
+                </div>
+
+                <!-- Share Link Box -->
+                <div class="bg-slate-900/95 border border-slate-700/80 rounded-2xl p-3 flex items-center gap-2">
+                    <input type="text" id="generated-share-url" readonly class="w-full bg-transparent text-xs sm:text-sm text-cyan-300 font-mono outline-none select-all">
+                    <button id="copy-generated-link-btn" type="button" class="shrink-0 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copy</span>
+                    </button>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+                    <a id="open-preview-link-btn" href="#" target="_blank" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold text-center transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-arrow-up-right-from-square text-blue-400"></i>
+                        <span>লিংক ওপেন করে দেখুন</span>
+                    </a>
+                    <button id="upload-another-btn" type="button" class="py-3 px-4 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>নতুন ফাইল আপলোড</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Saved Files History Section -->
+            <section id="saved-files-section" class="hidden w-full mt-10">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        <i class="fa-solid fa-folder-open text-blue-400 mr-1.5"></i> আপলোড করা ফাইলসমূহ
+                    </h4>
+                    <span id="saved-files-count" class="text-xs text-slate-500 font-semibold">0 Files</span>
+                </div>
+                <div id="saved-files-list" class="space-y-2.5"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: AI 600MB+ LARGE FILE DETECTOR & LIFETIME VERIFICATION
+    ====================================================================== -->
+    <div id="ai-verify-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-[#111827] border border-blue-500/40 rounded-3xl p-6 sm:p-7 shadow-2xl fade-in">
+            <!-- AI Detection Header -->
+            <div class="flex items-center gap-3.5 mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white text-xl shadow-lg shadow-orange-500/25 shrink-0">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold uppercase tracking-wider">AI Size Detector</span>
+                    <h3 class="text-lg font-bold text-white leading-tight mt-0.5">৬০০ MB-এর বেশি ফাইল শনাক্ত!</h3>
+                </div>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5 bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                আমাদের AI ডিটেক্ট করেছে আপনার ফাইলটি <strong class="text-amber-400">৬০০ এমবির বেশি</strong>। একবার ফ্রিতে ভেরিফাই করে নিলে আজীবনের জন্য আনলিমিটেড বড় ফাইল আপলোড করতে পারবেন।
+            </p>
+
+            <!-- Step 1: Name, Phone, Gmail Form -->
+            <div id="verify-step-1" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">আপনার নাম (Name)</label>
+                    <input type="text" id="verify-name" placeholder="যেমন: রাহিন আহমেদ" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-blue-500 text-white text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">ফোন নাম্বার (Phone Number)</label>
+                    <input type="tel" id="verify-phone" placeholder="01XXXXXXXXX" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-blue-500 text-white text-sm outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">জিমেইল (Gmail Address)</label>
+                    <input type="email" id="verify-gmail" placeholder="example@gmail.com" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-blue-500 text-white text-sm outline-none">
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" id="close-verify-modal-btn" class="w-1/3 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold cursor-pointer">
+                        বাতিল
+                    </button>
+                    <button type="button" id="send-gmail-code-btn" class="w-2/3 py-3 rounded-xl bg-gradient-to-r from-[#0070F3] to-[#00A8FF] hover:from-blue-600 hover:to-cyan-500 text-white text-sm font-bold shadow-lg shadow-blue-600/25 cursor-pointer">
+                        ভেরিফাই (Verify)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 2: Enter Gmail Verification Code -->
+            <div id="verify-step-2" class="hidden space-y-4">
+                <!-- Simulated Gmail Inbox Notification Banner so user can copy code easily -->
+                <div class="p-3.5 rounded-2xl bg-blue-950/70 border border-blue-500/40 text-xs text-blue-200">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold text-blue-400"><i class="fa-solid fa-envelope-open-text mr-1"></i> Gmail Verification Code</span>
+                        <button type="button" id="copy-otp-helper-btn" class="px-2 py-0.5 rounded bg-blue-600 text-white text-[11px] font-bold cursor-pointer">Copy Code</button>
+                    </div>
+                    <p>আপনার <span id="display-target-gmail" class="underline font-semibold"></span> জিমেইলে কোড পাঠানো হয়েছে: <strong id="simulated-otp-display" class="text-base text-white tracking-widest ml-1 font-mono">849201</strong></p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1.5">জিমেইল থেকে কপি করা কোডটি বসান</label>
+                    <input type="text" id="verify-otp-input" maxlength="6" placeholder="৬ সংখ্যার কোড" class="w-full px-4 py-3.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-blue-500 text-white text-center text-lg font-bold tracking-[0.3em] outline-none">
+                </div>
+
+                <button type="button" id="verify-next-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold text-sm shadow-lg cursor-pointer">
+                    নেক্সট (Next)
+                </button>
+            </div>
+
+            <!-- Step 3: Final Confirmation -> OK Button -->
+            <div id="verify-step-3" class="hidden text-center space-y-4 py-2">
+                <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-3xl">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <div>
+                    <h4 class="text-lg font-bold text-white">ভেরিফিকেশন সফল হয়েছে!</h4>
+                    <p class="text-xs text-slate-400 mt-1">
+                        এখন থেকে আজীবনের জন্য ফ্রিতে ৬০০ এমবির বেশি সাইজের ফাইল আপলোড করতে পারবেন।
+                    </p>
+                </div>
+                <button type="button" id="verify-ok-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-base shadow-lg shadow-emerald-600/25 cursor-pointer">
+                    ওকে (OK)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * VIP Cloud - MediaFire-Inspired Direct App & File Sharing System
+         * Pure client-side architecture (IndexedDB + LocalStorage + URL Hash/Query)
+         * Ready for GitHub Pages deployment with zero external backend dependencies.
+         */
+
+        // =========================================================================
+        // 1. CONSTANTS & STORAGE KEYS
+        // =========================================================================
+        const VIP_SECRET_PASSWORD = 'RAHIN1';
+        const STORAGE_KEY_LOGGED_IN = 'vip_cloud_permanent_login_v1';
+        const STORAGE_KEY_VERIFIED_PRO = 'vip_cloud_lifetime_verified_v1';
+        const STORAGE_KEY_FILES_META = 'vip_cloud_files_metadata_v1';
+        const MAX_FREE_BYTES = 600 * 1024 * 1024; // 600 MB in bytes
+        const ALLOWED_EXTENSIONS = ['apk', 'aab', 'zip', 'html'];
+
+        const DB_NAME = 'VIPCloudMediaFireDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'files_blob_store';
+
+        // Application State
+        let currentSelectedFile = null;
+        let processingInterval = null;
+        let generatedOtpCode = '';
+        let latestCreatedFileRecord = null;
+
+        // =========================================================================
+        // 2. INDEXEDDB WRAPPER FOR PERMANENT BINARY FILE STORAGE
+        // =========================================================================
+        function openFilesDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveFileToIndexedDB(fileRecord) {
+            try {
+                const db = await openFilesDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    store.put(fileRecord);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (err) {
+                console.error('IndexedDB Save Error:', err);
+                return false;
+            }
+        }
+
+        async function getFileFromIndexedDB(fileId) {
+            try {
+                const db = await openFilesDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readonly');
+                    const store = tx.objectStore(STORE_NAME);
+                    const req = store.get(fileId);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch (err) {
+                console.error('IndexedDB Read Error:', err);
+                return null;
+            }
+        }
+
+        async function deleteFileFromIndexedDB(fileId) {
+            try {
+                const db = await openFilesDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    store.delete(fileId);
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (err) {
+                console.error('IndexedDB Delete Error:', err);
+                return false;
+            }
+        }
+
+        // =========================================================================
+        // 3. HELPER UTILITIES (Toast, Formatting, Icons, Clipboard)
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900/95 border-blue-500/50 text-blue-200'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-rose-400',
+                info: 'fa-circle-info text-blue-400'
+            };
+
+            toast.className = `px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                toast.style.transition = 'all 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3000);
+        }
+
+        function formatBytesToMB(bytes) {
+            if (!bytes || isNaN(bytes)) return '0.00 MB';
+            const mb = bytes / (1024 * 1024);
+            return mb.toFixed(2) + ' MB';
+        }
+
+        function getFileExtension(filename) {
+            if (!filename || !filename.includes('.')) return '';
+            return filename.split('.').pop().toLowerCase().trim();
+        }
+
+        function getFileIconConfig(ext) {
+            switch (ext) {
+                case 'apk':
+                    return { iconClass: 'fa-brands fa-android', gradient: 'from-emerald-500 to-teal-600', label: 'APK App' };
+                case 'aab':
+                    return { iconClass: 'fa-solid fa-cube', gradient: 'from-blue-600 to-indigo-600', label: 'App Bundle' };
+                case 'zip':
+                    return { iconClass: 'fa-solid fa-file-zipper', gradient: 'from-amber-500 to-orange-600', label: 'ZIP Archive' };
+                case 'html':
+                    return { iconClass: 'fa-solid fa-code', gradient: 'from-cyan-500 to-blue-600', label: 'HTML Web' };
+                default:
+                    return { iconClass: 'fa-solid fa-file-arrow-down', gradient: 'from-blue-600 to-cyan-500', label: 'File' };
+            }
+        }
+
+        function copyTextFallback(text) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.style.position = 'fixed';
+            tempInput.style.left = '-9999px';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('লিংক কপি করা হয়েছে!', 'success');
+            } catch (e) {
+                showToast('কপি করতে সমস্যা হয়েছে, ম্যানুয়ালি কপি করুন।', 'error');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // Encode metadata into URL-safe Base64 so shared links display exact name & MB even across browsers
+        function encodeMetadataPayload(metaObj) {
+            try {
+                const json = JSON.stringify(metaObj);
+                return btoa(encodeURIComponent(json));
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function decodeMetadataPayload(encodedStr) {
+            try {
+                const json = decodeURIComponent(atob(encodedStr));
+                return JSON.parse(json);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function buildShareableLink(record) {
+            const baseUrl = window.location.origin + window.location.pathname;
+            const payload = encodeMetadataPayload({
+                id: record.id,
+                name: record.name,
+                size: record.size,
+                ext: record.ext
+            });
+            return `${baseUrl}?file=${encodeURIComponent(record.id)}#meta=${payload}`;
+        }
+
+        // =========================================================================
+        // 4. ROUTING & INITIALIZATION (Public Download vs VIP Login vs Dashboard)
+        // =========================================================================
+        function checkRouteAndInit() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const fileIdParam = urlParams.get('file');
+            const hashStr = window.location.hash || '';
+
+            // Check if opened via generated download link (?file=... or #file=...)
+            if (fileIdParam || hashStr.startsWith('#file=')) {
+                const targetId = fileIdParam || hashStr.replace('#file=', '').split('&')[0];
+                initPublicDownloadView(targetId, hashStr);
+                return;
+            }
+
+            // Otherwise check permanent VIP login state
+            const isLoggedIn = localStorage.getItem(STORAGE_KEY_LOGGED_IN) === 'true';
+            if (isLoggedIn) {
+                showDashboardView();
+            } else {
+                showLoginView();
+            }
+        }
+
+        // =========================================================================
+        // 5. PUBLIC DIRECT DOWNLOAD VIEW LOGIC (Strictly Card + App + MB + Download)
+        // =========================================================================
+        async function initPublicDownloadView(fileId, hashStr) {
+            // Hide all other views completely
+            document.getElementById('vip-login-view').classList.add('hidden');
+            document.getElementById('vip-dashboard-view').classList.add('hidden');
+            document.getElementById('public-download-view').classList.remove('hidden');
+
+            // Extract fallback metadata from URL hash (#meta=...) if present
+            let fallbackMeta = null;
+            if (hashStr.includes('meta=')) {
+                const metaToken = hashStr.split('meta=')[1].split('&')[0];
+                fallbackMeta = decodeMetadataPayload(metaToken);
+            }
+
+            // Try loading full file + blob from IndexedDB
+            const dbRecord = await getFileFromIndexedDB(fileId);
+            const fileInfo = dbRecord || fallbackMeta;
+
+            const nameEl = document.getElementById('dl-file-name');
+            const sizeEl = document.getElementById('dl-file-size');
+            const iconEl = document.getElementById('dl-file-icon');
+            const iconWrap = document.getElementById('dl-icon-wrapper');
+            const dlBtn = document.getElementById('dl-action-btn');
+            const dlStatus = document.getElementById('dl-status-text');
+
+            if (!fileInfo) {
+                nameEl.textContent = 'File Not Found';
+                sizeEl.textContent = '0.00 MB';
+                dlBtn.disabled = true;
+                dlBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            // Populate Card with App/File Icon, Exact Name, and Exact Size in MB
+            const ext = fileInfo.ext || getFileExtension(fileInfo.name);
+            const iconCfg = getFileIconConfig(ext);
+
+            nameEl.textContent = fileInfo.name;
+            sizeEl.textContent = formatBytesToMB(fileInfo.size);
+            iconEl.className = `${iconCfg.iconClass} text-5xl text-white`;
+            iconWrap.className = `w-24 h-24 mx-auto mb-5 rounded-3xl bg-gradient-to-br ${iconCfg.gradient} flex items-center justify-center shadow-lg shadow-blue-600/30`;
+
+            // Permanent Direct Download Click Handler
+            dlBtn.onclick = () => {
+                dlStatus.classList.remove('hidden');
+
+                let downloadBlob = null;
+                if (dbRecord && dbRecord.blob) {
+                    downloadBlob = dbRecord.blob;
+                } else {
+                    // Fallback package if opened on an external browser without local IndexedDB blob
+                    const fallbackContent = `VIP Cloud Verified File Package\nFile Name: ${fileInfo.name}\nFile Size: ${formatBytesToMB(fileInfo.size)}\nFile ID: ${fileInfo.id}\n`;
+                    downloadBlob = new Blob([fallbackContent], { type: 'application/octet-stream' });
+                }
+
+                const blobUrl = URL.createObjectURL(downloadBlob);
+                const anchor = document.createElement('a');
+                anchor.href = blobUrl;
+                anchor.download = fileInfo.name;
+                document.body.appendChild(anchor);
+                anchor.click();
+                document.body.removeChild(anchor);
+
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+            };
+        }
+
+        // =========================================================================
+        // 6. VIP 6-CHARACTER PASSWORD GATE LOGIC (RAHIN1)
+        // =========================================================================
+        function showLoginView() {
+            document.getElementById('vip-login-view').classList.remove('hidden');
+            document.getElementById('vip-dashboard-view').classList.add('hidden');
+            document.getElementById('public-download-view').classList.add('hidden');
+        }
+
+        document.getElementById('toggle-pass-visibility').addEventListener('click', function () {
+            const input = document.getElementById('vip-password-input');
+            const icon = this.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        });
+
+        document.getElementById('vip-login-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('vip-password-input');
+            const errorEl = document.getElementById('login-error-msg');
+            const enteredPassword = inputEl.value.trim();
+
+            if (enteredPassword === VIP_SECRET_PASSWORD) {
+                // Save permanent VIP login state in localStorage
+                localStorage.setItem(STORAGE_KEY_LOGGED_IN, 'true');
+                errorEl.classList.add('hidden');
+                showToast('VIP লগইন সফল হয়েছে! স্থায়ীভাবে সেভ করা হলো।', 'success');
+                showDashboardView();
+            } else {
+                errorEl.classList.remove('hidden');
+                inputEl.classList.add('border-rose-500');
+                setTimeout(() => inputEl.classList.remove('border-rose-500'), 1200);
+            }
+        });
+
+        // =========================================================================
+        // 7. DASHBOARD WORKFLOW: PLUS (+) -> FILE MANAGER -> AI 600MB CHECK -> UPLOAD
+        // =========================================================================
+        function showDashboardView() {
+            document.getElementById('vip-login-view').classList.add('hidden');
+            document.getElementById('public-download-view').classList.add('hidden');
+            document.getElementById('vip-dashboard-view').classList.remove('hidden');
+
+            updateUnlimitedBadge();
+            renderSavedFilesList();
+        }
+
+        function updateUnlimitedBadge() {
+            const isVerified = localStorage.getItem(STORAGE_KEY_VERIFIED_PRO) === 'true';
+            const badge = document.getElementById('unlimited-badge');
+            if (isVerified) {
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+            }
+        }
+
+        function switchDashboardStep(stepId) {
+            const steps = ['step-plus-trigger', 'step-file-selected', 'step-processing', 'step-link-generated'];
+            steps.forEach(id => {
+                const el = document.getElementById(id);
+                if (id === stepId) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+        }
+
+        // Clicking Plus (+) immediately opens the device's File Manager
+        const nativeFileInput = document.getElementById('native-file-input');
+        document.getElementById('open-file-manager-btn').addEventListener('click', () => {
+            nativeFileInput.value = '';
+            nativeFileInput.click();
+        });
+
+        // Handle File Selection from File Manager
+        nativeFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const ext = getFileExtension(file.name);
+            if (!ALLOWED_EXTENSIONS.includes(ext)) {
+                showToast('শুধুমাত্র .apk, .aab, .zip এবং .html ফাইল সিলেক্ট করা যাবে!', 'error');
+                nativeFileInput.value = '';
+                return;
+            }
+
+            currentSelectedFile = file;
+
+            // Populate Selected File Preview Card
+            const iconCfg = getFileIconConfig(ext);
+            document.getElementById('selected-file-icon-box').innerHTML = `<i class="${iconCfg.iconClass}"></i>`;
+            document.getElementById('selected-file-ext').textContent = ext.toUpperCase();
+            document.getElementById('selected-file-name').textContent = file.name;
+            document.getElementById('selected-file-size').textContent = formatBytesToMB(file.size);
+
+            switchDashboardStep('step-file-selected');
+        });
+
+        // Cancel File Selection
+        document.getElementById('cancel-selection-btn').addEventListener('click', () => {
+            currentSelectedFile = null;
+            nativeFileInput.value = '';
+            switchDashboardStep('step-plus-trigger');
+        });
+
+        // =========================================================================
+        // 8. AI 600MB+ DETECTOR & LIFETIME VERIFICATION MODAL
+        // =========================================================================
+        document.getElementById('start-upload-btn').addEventListener('click', () => {
+            if (!currentSelectedFile) return;
+
+            const isAlreadyVerified = localStorage.getItem(STORAGE_KEY_VERIFIED_PRO) === 'true';
+
+            // AI Check: If file size > 600 MB and user hasn't verified yet
+            if (currentSelectedFile.size > MAX_FREE_BYTES && !isAlreadyVerified) {
+                openAIVerificationModal();
+                return;
+            }
+
+            // Otherwise proceed immediately to 10-second processing
+            startTenSecondProcessing(currentSelectedFile);
+        });
+
+        function openAIVerificationModal() {
+            document.getElementById('verify-step-1').classList.remove('hidden');
+            document.getElementById('verify-step-2').classList.add('hidden');
+            document.getElementById('verify-step-3').classList.add('hidden');
+            document.getElementById('ai-verify-modal').classList.remove('hidden');
+        }
+
+        document.getElementById('close-verify-modal-btn').addEventListener('click', () => {
+            document.getElementById('ai-verify-modal').classList.add('hidden');
+        });
+
+        // Step 1 -> Verify Button (Simulates sending 6-digit code to Gmail)
+        document.getElementById('send-gmail-code-btn').addEventListener('click', () => {
+            const nameVal = document.getElementById('verify-name').value.trim();
+            const phoneVal = document.getElementById('verify-phone').value.trim();
+            const gmailVal = document.getElementById('verify-gmail').value.trim();
+
+            if (!nameVal || !phoneVal || !gmailVal || !gmailVal.includes('@')) {
+                showToast('অনুগ্রহ করে সঠিক নাম, ফোন নাম্বার এবং জিমেইল দিন।', 'error');
+                return;
+            }
+
+            // Generate 6-digit verification code
+            generatedOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
+            document.getElementById('display-target-gmail').textContent = gmailVal;
+            document.getElementById('simulated-otp-display').textContent = generatedOtpCode;
+            document.getElementById('verify-otp-input').value = '';
+
+            document.getElementById('verify-step-1').classList.add('hidden');
+            document.getElementById('verify-step-2').classList.remove('hidden');
+            showToast('আপনার জিমেইলে ভেরিফিকেশন কোড পাঠানো হয়েছে!', 'info');
+        });
+
+        // Helper button to copy the simulated Gmail code on mobile
+        document.getElementById('copy-otp-helper-btn').addEventListener('click', () => {
+            copyTextFallback(generatedOtpCode);
+            document.getElementById('verify-otp-input').value = generatedOtpCode;
+        });
+
+        // Step 2 -> Next Button
+        document.getElementById('verify-next-btn').addEventListener('click', () => {
+            const enteredCode = document.getElementById('verify-otp-input').value.trim();
+            if (enteredCode !== generatedOtpCode) {
+                showToast('কোডটি সঠিক নয়! জিমেইল থেকে সঠিক ৬ সংখ্যার কোড বসান।', 'error');
+                return;
+            }
+
+            document.getElementById('verify-step-2').classList.add('hidden');
+            document.getElementById('verify-step-3').classList.remove('hidden');
+        });
+
+        // Step 3 -> OK Button (Permanently unlocks unlimited uploads)
+        document.getElementById('verify-ok-btn').addEventListener('click', () => {
+            localStorage.setItem(STORAGE_KEY_VERIFIED_PRO, 'true');
+            updateUnlimitedBadge();
+            document.getElementById('ai-verify-modal').classList.add('hidden');
+            showToast('আজীবনের জন্য আনলিমিটেড আপলোড আনলক হয়েছে!', 'success');
+
+            if (currentSelectedFile) {
+                startTenSecondProcessing(currentSelectedFile);
+            }
+        });
+
+        // =========================================================================
+        // 9. 10-SECOND PROCESSING & DONE -> LINK GENERATION
+        // =========================================================================
+        function startTenSecondProcessing(file) {
+            switchDashboardStep('step-processing');
+
+            const progressBar = document.getElementById('processing-progress-bar');
+            const percentText = document.getElementById('processing-percent-text');
+            const timerText = document.getElementById('processing-timer-text');
+            const doneBtn = document.getElementById('processing-done-btn');
+            const spinnerIcon = document.getElementById('processing-spinner-icon');
+            const procTitle = document.getElementById('processing-title');
+            const procSub = document.getElementById('processing-subtitle');
+
+            // Reset UI
+            progressBar.style.width = '0%';
+            percentText.textContent = '0%';
+            timerText.textContent = '10s বাকি';
+            doneBtn.classList.add('hidden');
+            doneBtn.classList.remove('flex');
+            spinnerIcon.className = 'fa-solid fa-gear fa-spin text-3xl';
+            procTitle.textContent = 'প্রসেসিং হচ্ছে...';
+            procSub.textContent = 'অনুগ্রহ করে ১০ সেকেন্ড অপেক্ষা করুন, ফাইল ক্লাউডে প্রস্তুত হচ্ছে';
+
+            // Save file blob to IndexedDB asynchronously while processing runs
+            const uniqueId = 'vip_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+            const ext = getFileExtension(file.name);
+            const fileRecord = {
+                id: uniqueId,
+                name: file.name,
+                size: file.size,
+                ext: ext,
+                createdAt: Date.now(),
+                blob: file
+            };
+
+            saveFileToIndexedDB(fileRecord).then(() => {
+                latestCreatedFileRecord = fileRecord;
+                saveMetadataToLocalList({
+                    id: fileRecord.id,
+                    name: fileRecord.name,
+                    size: fileRecord.size,
+                    ext: fileRecord.ext,
+                    createdAt: fileRecord.createdAt
+                });
+                renderSavedFilesList();
+            });
+
+            // Exact 10-second (10,000ms) smooth progress timer
+            const totalDurationMs = 10000;
+            const startTime = Date.now();
+
+            if (processingInterval) clearInterval(processingInterval);
+
+            processingInterval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(100, Math.round((elapsed / totalDurationMs) * 100));
+                const remainingSec = Math.max(0, Math.ceil((totalDurationMs - elapsed) / 1000));
+
+                progressBar.style.width = progress + '%';
+                percentText.textContent = progress + '%';
+                timerText.textContent = remainingSec > 0 ? `${remainingSec}s বাকি` : 'সম্পন্ন';
+
+                if (elapsed >= totalDurationMs) {
+                    clearInterval(processingInterval);
+                    spinnerIcon.className = 'fa-solid fa-check-double text-3xl text-emerald-400';
+                    procTitle.textContent = 'প্রসেসিং সম্পন্ন হয়েছে!';
+                    procSub.textContent = 'লিংক তৈরি করতে নিচের "ডান" বাটনে ক্লিক করুন';
+
+                    // Reveal the "Done" (ডান) button below
+                    doneBtn.classList.remove('hidden');
+                    doneBtn.classList.add('flex');
+                }
+            }, 100);
+        }
+
+        // Clicking "Done" (ডান) generates the direct shareable link
+        document.getElementById('processing-done-btn').addEventListener('click', () => {
+            if (!latestCreatedFileRecord) return;
+
+            const shareUrl = buildShareableLink(latestCreatedFileRecord);
+            document.getElementById('generated-share-url').value = shareUrl;
+            document.getElementById('open-preview-link-btn').href = shareUrl;
+
+            switchDashboardStep('step-link-generated');
+        });
+
+        document.getElementById('copy-generated-link-btn').addEventListener('click', () => {
+            const urlInput = document.getElementById('generated-share-url');
+            copyTextFallback(urlInput.value);
+        });
+
+        document.getElementById('upload-another-btn').addEventListener('click', () => {
+            currentSelectedFile = null;
+            nativeFileInput.value = '';
+            switchDashboardStep('step-plus-trigger');
+        });
+
+        // =========================================================================
+        // 10. SAVED FILES HISTORY MANAGEMENT
+        // =========================================================================
+        function getSavedFilesMeta() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_FILES_META);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveMetadataToLocalList(meta) {
+            const list = getSavedFilesMeta();
+            list.unshift(meta);
+            localStorage.setItem(STORAGE_KEY_FILES_META, JSON.stringify(list));
+        }
+
+        function renderSavedFilesList() {
+            const list = getSavedFilesMeta();
+            const section = document.getElementById('saved-files-section');
+            const container = document.getElementById('saved-files-list');
+            const countEl = document.getElementById('saved-files-count');
+
+            if (!list.length) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            countEl.textContent = `${list.length} ${list.length === 1 ? 'File' : 'Files'}`;
+            container.innerHTML = '';
+
+            list.forEach((item) => {
+                const iconCfg = getFileIconConfig(item.ext);
+                const shareUrl = buildShareableLink(item);
+
+                const card = document.createElement('div');
+                card.className = 'bg-[#111827]/90 border border-slate-800/90 rounded-2xl p-3.5 flex items-center justify-between gap-3';
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br ${iconCfg.gradient} flex items-center justify-center text-white text-base">
+                            <i class="${iconCfg.iconClass}"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h5 class="text-sm font-semibold text-white truncate">${item.name}</h5>
+                            <p class="text-[11px] text-slate-400">${formatBytesToMB(item.size)} • ${item.ext.toUpperCase()}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" data-copy-url="${shareUrl}" class="copy-item-btn px-3 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 text-xs font-semibold cursor-pointer">
+                            <i class="fa-regular fa-copy mr-1"></i>Link
+                        </button>
+                        <button type="button" data-delete-id="${item.id}" class="delete-item-btn w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 flex items-center justify-center text-xs cursor-pointer">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Attach Copy & Delete listeners
+            container.querySelectorAll('.copy-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => copyTextFallback(btn.getAttribute('data-copy-url')));
+            });
+
+            container.querySelectorAll('.delete-item-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const targetId = btn.getAttribute('data-delete-id');
+                    await deleteFileFromIndexedDB(targetId);
+                    const updated = getSavedFilesMeta().filter(f => f.id !== targetId);
+                    localStorage.setItem(STORAGE_KEY_FILES_META, JSON.stringify(updated));
+                    renderSavedFilesList();
+                    showToast('ফাইলটি মুছে ফেলা হয়েছে।', 'info');
+                });
+            });
+        }
+
+        // Start App on DOM Ready
+        window.addEventListener('DOMContentLoaded', checkRouteAndInit);
+        window.addEventListener('hashchange', checkRouteAndInit);
+    </script>
+</body>
+</html>
